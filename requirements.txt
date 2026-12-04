@@ -1,0 +1,7 @@
+# Install into Slime's Python environment (Slime brings torch, transformers, Megatron and SGLang).
+requests
+gymnasium>=1.0
+minigrid @ git+https://github.com/Farama-Foundation/Minigrid.git@8ea099e114b7d6465afabc76957e3d689663534c
+# Serving the frozen task model and evaluation: pip install vllm (any OpenAI-compatible server works)
+# ALFWorld (optional): pip install alfworld && alfworld-download
+# AppWorld (optional): install in a separate virtualenv, see README
