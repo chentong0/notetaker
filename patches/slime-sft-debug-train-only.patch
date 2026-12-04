@@ -1,0 +1,28 @@
+diff --git a/slime/ray/rollout.py b/slime/ray/rollout.py
+index b71a633f..1b506f26 100644
+--- a/slime/ray/rollout.py
++++ b/slime/ray/rollout.py
+@@ -1233,7 +1233,9 @@ def _compute_zero_std_metrics(args, all_samples: list[Sample]):
+ 
+ 
+ def _compute_spec_metrics(args, all_samples: list[Sample]):
+-    if args.sglang_speculative_algorithm is None:
++    # `--debug-train-only` (slime's documented SFT mode) skips sglang argument registration
++    # entirely (slime/utils/arguments.py:1429), so this attribute does not exist there.
++    if getattr(args, "sglang_speculative_algorithm", None) is None:
+         return {}
+     num_samples = len(all_samples)
+     metrics = {}
+diff --git a/slime/utils/types.py b/slime/utils/types.py
+index 0681c184..c421c05a 100644
+--- a/slime/utils/types.py
++++ b/slime/utils/types.py
+@@ -155,7 +155,7 @@ class Sample:
+         Update the sample with new information from meta_info returned by the rollout engine.
+         And extract
+         """
+-        if args.sglang_speculative_algorithm:
++        if getattr(args, "sglang_speculative_algorithm", None):
+             # cannot directly use spec info from sglang because of partial rollout.
+             self.spec_info.add(meta_info=meta_info)
+ 
