@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NoteTaker: Learning to Learn Experiential Knowledge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="data.js"></script>
+<style>
+:root {
+  --rl: #a6371f; --sft: #8a8172; --base: #b8b0a2; --none: #ddd6cb;
+  --gpt: #2f7d6e; --fable: #564270; --kimi: #c08a2e;
+  --ink: #231a17; --ink2: #433d35; --label: #66604f; --grid: #e9e4dc;
+  --cream: #f5f1eb; --wash: #e3ddd1; --paper: #fffdf9;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.65 "IBM Plex Serif", Georgia, serif; }
+h1, h2, h3, .sans, nav, .controls, .tldr, figcaption, .byline, table { font-family: "IBM Plex Sans", system-ui, sans-serif; }
+a { color: var(--gpt); }
+header { max-width: 1080px; margin: 0 auto; padding: 72px 24px 24px; }
+header .kicker { color: var(--rl); font: 600 13px/1 "IBM Plex Sans"; letter-spacing: .14em; text-transform: uppercase; }
+h1 { font-size: 46px; line-height: 1.1; margin: 14px 0 12px; color: var(--fable); letter-spacing: -.01em; }
+header .sub { font-size: 21px; color: var(--ink2); max-width: 760px; margin: 0 0 22px; }
+.byline { font-size: 14px; color: var(--label); }
+.byline b { color: var(--ink2); font-weight: 600; }
+.links { margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap; }
+.links a { font: 500 14px "IBM Plex Sans"; text-decoration: none; color: var(--ink); border: 1px solid var(--wash); background: #fff; padding: 7px 14px; border-radius: 999px; }
+.links a:hover { border-color: var(--rl); color: var(--rl); }
+
+.layout { max-width: 1080px; margin: 0 auto; padding: 0 24px 120px; display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 48px; }
+nav { position: sticky; top: 24px; align-self: start; font-size: 13px; padding-top: 8px; }
+nav .t { color: var(--label); font-weight: 600; letter-spacing: .1em; text-transform: uppercase; font-size: 11px; margin-bottom: 10px; }
+nav a { display: block; color: var(--label); text-decoration: none; padding: 5px 0 5px 12px; border-left: 2px solid var(--grid); }
+nav a.on, nav a:hover { color: var(--rl); border-left-color: var(--rl); }
+main { min-width: 0; }
+section { margin-bottom: 72px; }
+h2 { font-size: 28px; line-height: 1.2; margin: 0 0 6px; }
+h2 .num { color: var(--rl); margin-right: 10px; }
+.msg { font: 500 19px/1.45 "IBM Plex Sans"; color: var(--ink2); margin: 0 0 22px; }
+h3 { font-size: 17px; margin: 34px 0 6px; color: var(--ink2); }
+p { margin: 0 0 16px; max-width: 720px; }
+.tldr { background: var(--cream); border-left: 4px solid var(--rl); padding: 18px 22px; border-radius: 0 10px 10px 0; font-size: 16px; line-height: 1.6; margin: 0 0 28px; }
+.tldr ol { margin: 8px 0 0; padding-left: 20px; }
+.tldr b { color: var(--rl); }
+.tldr li > a { text-decoration: none; }
+.tldr li > a:hover b { text-decoration: underline; }
+.tldr .fine { margin-top: 8px; font-size: 13px; color: var(--label); }
+
+figure { margin: 22px 0 30px; background: #fff; border: 1px solid var(--grid); border-radius: 12px; padding: 18px 18px 10px; }
+figcaption { font-size: 13px; color: var(--label); line-height: 1.5; margin-top: 6px; padding: 0 2px 6px; }
+figcaption b { color: var(--ink2); }
+.controls { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; font-size: 13px; color: var(--label); margin-bottom: 8px; }
+.seg { display: inline-flex; background: var(--cream); border-radius: 8px; padding: 3px; }
+.seg button { font: 500 13px "IBM Plex Sans"; border: 0; background: transparent; color: var(--label); padding: 5px 11px; border-radius: 6px; cursor: pointer; }
+.seg button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+input[type=range] { accent-color: var(--rl); width: 220px; }
+svg { display: block; width: 100%; height: auto; overflow: visible; font-family: "IBM Plex Sans"; }
+svg { fill: var(--label); font-size: 12px; }
+.axis line, .axis path { stroke: var(--grid); }
+.axis text { fill: var(--label); font-size: 11.5px; }
+.grid line { stroke: var(--grid); }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font: 13px "IBM Plex Sans"; color: var(--ink2); margin: 2px 0 6px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; cursor: default; }
+.legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.legend i.line { height: 3px; border-radius: 2px; width: 16px; }
+.tip { position: fixed; pointer-events: none; background: var(--ink); color: #fff; font: 12.5px/1.45 "IBM Plex Sans"; padding: 8px 10px; border-radius: 6px; opacity: 0; transition: opacity .12s; z-index: 10; max-width: 280px; }
+.tip b { color: #ffd8c9; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.callout { font: 600 13px "IBM Plex Sans"; fill: var(--rl); }
+
+details { font: 14px/1.6 "IBM Plex Sans"; color: var(--ink2); background: var(--cream); border-radius: 10px; padding: 10px 16px; max-width: 720px; }
+details summary { cursor: pointer; font-weight: 600; color: var(--label); }
+
+table.cite { font: 12px/1.5 "IBM Plex Mono"; background: var(--cream); border-radius: 10px; padding: 14px; width: 100%; white-space: pre-wrap; display: block; }
+@media (max-width: 860px) {
+  .layout { grid-template-columns: 1fr; } nav { display: none; }
+  .two { grid-template-columns: 1fr; }
+  h1 { font-size: 34px; }
+}
+</style>
+</head>
+<body>
+<div class="tip" id="tip"></div>
+
+<header>
+  <div class="kicker">NoteTaker</div>
+  <h1>Learning to Learn Experiential Knowledge</h1>
+  <p class="sub">We train a notebook model with RL to turn past experience into reusable knowledge, approaching frontier models.</p>
+  <div class="byline"><b>Tong Chen</b>, <b>Teng Xiao</b>, <b>Mohan Cao</b>, <b>Chuanyang Jin</b>, <b>Faeze Brahman</b>, <b>Akari Asai</b>, <b>Hannaneh Hajishirzi</b>, <b>Luke Zettlemoyer</b><br>University of Washington · Allen Institute for AI · Johns Hopkins University · Carnegie Mellon University</div>
+  <div class="links">
+    <a href="https://arxiv.org/abs/2612.06319v1"><i class="fa-regular fa-file-lines"></i>&nbsp; Paper</a>
+    <a href="https://github.com/chentong0/notetaker"><i class="fa-brands fa-github"></i>&nbsp; Code</a>
+  </div>
+</header>
+
+<div class="layout">
+<nav id="toc">
+  <div class="t">Contents</div>
+  <a href="#tldr">TL;DR</a>
+  <a href="#setup">Problem setup</a>
+  <a href="#harness">1 · Harnesses aren't enough</a>
+  <a href="#training">2 · What training changes</a>
+  <a href="#rl">3 · What matters in RL</a>
+  <a href="#general">4 · Generalization</a>
+  <a href="#cite">Citation</a>
+</nav>
+
+<main>
+<section id="tldr">
+  <div class="tldr">
+    <b>TL;DR.</b> Models still lag behind humans at continually learning from experience. We propose <b>NoteTaker</b>, a framework that trains a model to abstract reusable knowledge from task streams. We find:
+    <ol>
+      <li><a href="#harness"><b>Memory harnesses alone are not enough.</b></a> The bottleneck is the notebook model's ability to abstract.</li>
+      <li><a href="#training"><b>Training improves knowledge abstraction.</b></a> The trained notebook model keeps less memory that overfits to individual tasks and writes more rules and procedures that help future tasks.</li>
+      <li><a href="#rl"><b>Training on short streams generalizes to long ones.</b></a> Appropriate credit assignment (crediting each notebook update with all later rewards) and an SFT cold start also improve training efficiency.</li>
+      <li><a href="#general"><b>The trained notebook model generalizes</b></a> across task models and environments. We call for more continual-learning agent data for the research community.</li>
+    </ol>
+  </div>
+    <style>
+  .hc-h { font: 600 17px "IBM Plex Sans"; color: var(--ink); margin: 0 0 2px; }
+  .hc-s { font: 13.5px "IBM Plex Sans"; color: var(--label); margin: 0 0 6px; }
+  .hc-wrap { overflow-x: auto; }
+  </style>
+  <figure>
+    <p class="hc-h">Train the Notebook Model</p>
+    <p class="hc-s">Qwen3.5-9B as task model, test score on three benchmarks</p>
+    <div class="hc-wrap"><div id="heroC"></div></div>
+    <figcaption><b>Training the notebook model beats every hand-designed harness.</b> Average held-out success over AppWorld, ALFWorld and MiniGrid. The dashed line is the minimal harness with the untrained notebook model; NoteTaker keeps that harness and trains the model.</figcaption>
+  </figure>
+</section>
+
+<section id="setup">
+  <h2>Problem setup</h2>
+  <p class="su-copy">The notebook is the only thing that carries over between tasks, and the task model stays frozen. NoteTaker trains just the notebook model: SFT on a teacher's rewrites, then RL.</p>
+<style>
+.su { --su-rl: #a6371f; --su-rlw: #fbefe9; --su-nb: #f6e6df; --su-tm: #2f7d6e; --su-tmw: #e3f0ec; --su-ok: #c08a2e; --su-okw: #f8eedb;
+      --su-ink: #231a17; --su-ink2: #433d35; --su-lab: #66604f; --su-grid: #e9e4dc; --su-cream: #f5f1eb; --su-tj: #ddd6cb;
+      font-family: "IBM Plex Sans", system-ui, sans-serif; color: var(--su-ink2); }
+figure.su { padding: 16px 18px 10px; }
+.su-k { font: 600 11px/1.3 "IBM Plex Sans"; letter-spacing: .1em; text-transform: uppercase; color: var(--su-lab); margin: 0 0 8px; }
+.su-k b { color: var(--su-ink); }
+.su-tasks { display: grid; grid-template-columns: 1fr; gap: 6px; margin-bottom: 16px; }
+.su-task { border: 1px solid var(--su-grid); border-radius: 10px; background: #fff; padding: 6px 10px; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; align-items: center; min-width: 0; }
+.su-task svg { width: 40px; height: 40px; display: block; }
+.su-task .n { font: 600 12.5px/1.25 "IBM Plex Sans"; color: var(--su-ink); }
+.su-task .d { font-size: 11px; line-height: 1.3; color: var(--su-lab); margin-bottom: 1px; }
+.su-task q { display: block; font: italic 11px/1.35 "IBM Plex Serif", serif; color: var(--su-ink2); quotes: "“" "”"; }
+.su-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 22px; align-items: start; }
+.su-half { min-width: 0; }
+
+/* harness, pure HTML: axis | col | gap | col | gap | col */
+.su-hz { display: grid; grid-template-columns: 14px minmax(0, 1fr) 16px minmax(0, 1fr) 16px minmax(0, 1fr); align-items: stretch; }
+.su-ax { position: relative; }
+.su-ax::before { content: ""; position: absolute; left: 6px; top: 6px; bottom: 6px; border-left: 1px solid #b8b0a2; }
+.su-ax::after { content: ""; position: absolute; left: 3px; bottom: 2px; border: 3.5px solid transparent; border-top: 5px solid #b8b0a2; }
+.su-ax span { position: absolute; left: -1px; top: 50%; transform: translate(-50%, -50%) rotate(-90deg); transform-origin: center; white-space: nowrap; font-size: 11px; color: var(--su-lab); background: #fff; padding: 0 4px; margin-left: 7px; }
+.su-col { display: flex; flex-direction: column; padding: 4px; border-radius: 7px; }
+.su-col.wash { background: var(--su-cream); }
+.su-bx { border-radius: 5px; text-align: center; }
+.su-nb { background: var(--su-nb); border: 1.2px solid var(--su-rl); height: 54px; padding: 3px 6px 0; text-align: left; }
+.su-nb .t { font-size: 12.5px; color: var(--su-ink); text-align: center; line-height: 16px; }
+.su-nb .e { font: italic 12px "IBM Plex Serif", serif; color: var(--su-lab); text-align: center; margin-top: 2px; }
+.su-nb .l { display: flex; align-items: center; gap: 5px; font: 11px/14px "IBM Plex Mono", monospace; color: var(--su-lab); }
+.su-nb .l i { flex: 1; height: 1.5px; background: #c4bba9; }
+.su-tk { background: var(--su-tmw); border: 1.2px solid var(--su-tm); color: var(--su-tm); font: 600 12.5px/23px "IBM Plex Sans"; height: 25px; white-space: nowrap; }
+.su-tj { background: #fff; border: 1.2px solid var(--su-tj); height: 40px; margin-top: 3px; padding: 4px 7px; display: flex; flex-direction: column; justify-content: space-between; }
+.su-tj div { display: flex; align-items: center; gap: 5px; font-size: 11px; line-height: 10px; }
+.su-tj div i { flex: 1; height: 1.5px; }
+.su-tj .te { color: var(--su-tm); } .su-tj .te i { background: var(--su-tm); }
+.su-tj .gr { color: #8a8172; } .su-tj .gr i { background: #b8b0a2; margin-right: 18%; }
+.su-rw { background: var(--su-rl); color: #fff; font: 700 12.5px/23px "IBM Plex Sans"; height: 25px; }
+.su-dn { position: relative; height: 13px; color: var(--su-tm); }
+.su-dn.r { color: var(--su-rl); }
+.su-dn::before { content: ""; position: absolute; left: 50%; top: 1px; bottom: 4px; border-left: 1.4px solid currentColor; transform: translateX(-.7px); }
+.su-dn::after { content: ""; position: absolute; left: 50%; bottom: 0; transform: translateX(-4px); border: 4px solid transparent; border-bottom: 0; border-top: 5px solid currentColor; }
+.su-gap { position: relative; }
+.su-gap .b, .su-gap .v, .su-gap .t { position: absolute; border-color: var(--su-rl); border-style: solid; border-width: 0; }
+.su-gap .b { left: -4px; width: calc(50% + 4px); bottom: 16.5px; border-top-width: 1.4px; }
+.su-gap .v { left: 50%; top: 20px; bottom: 16.5px; border-left-width: 1.4px; transform: translateX(-.7px); }
+.su-gap .t { left: 50%; right: -4px; top: 20px; border-top-width: 1.4px; }
+.su-gap .t::after { content: ""; position: absolute; right: -1px; top: -4.7px; border: 4px solid transparent; border-right: 0; border-left: 5px solid var(--su-rl); }
+.su-gap .dots { position: absolute; left: 50%; top: 60%; transform: translate(-50%, -50%); background: #fff; font: 700 13px/1 "IBM Plex Sans"; color: var(--su-ink2); padding: 2px 0; letter-spacing: 1px; }
+.su-lg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--su-lab); margin: 10px 0 0 14px; }
+.su-lg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+
+/* notebook example */
+.su-case { border: 1px solid var(--su-grid); border-radius: 10px; background: #fff; padding: 9px 11px; }
+.su-q { font: italic 13px/1.4 "IBM Plex Serif", serif; color: var(--su-ink); margin: 0 0 6px; }
+.su-q .tag { font: 600 11px "IBM Plex Sans"; font-style: normal; letter-spacing: .1em; color: var(--su-tm); margin-right: 6px; }
+.su-code { font: 11.5px/1.4 "IBM Plex Mono", monospace; color: var(--su-ink2); margin: 0 0 2px; overflow-wrap: anywhere; }
+.su-code .a { color: var(--su-tm); } .su-code mark { background: var(--su-okw); color: var(--su-ink); border-radius: 2px; padding: 0 2px; }
+.su-why { font-size: 12px; color: var(--su-lab); margin: 2px 0 7px; }
+.su-why::before { content: "▸ "; color: var(--su-ok); }
+.su-vs { display: grid; grid-template-columns: 1fr; gap: 7px; }
+.su-card { border-radius: 8px; padding: 7px 10px; border: 1.5px solid var(--su-grid); background: var(--su-cream); }
+.su-card.after { border-color: var(--su-rl); background: var(--su-rlw); }
+.su-card .h { font: 700 11px "IBM Plex Sans"; letter-spacing: .1em; text-transform: uppercase; color: var(--su-lab); margin-bottom: 4px; }
+.su-card.after .h { color: var(--su-rl); }
+.su-card .rule { font: 12.5px/1.45 "IBM Plex Sans"; color: var(--su-ink); }
+.su-card .rule code { font: 11.5px "IBM Plex Mono"; }
+.su-card .rule b { color: var(--su-rl); margin-right: 4px; }
+.su-card.before .rule b { color: var(--su-lab); }
+.su-card .note { margin-top: 3px; font-size: 11.5px; color: var(--su-lab); }
+.su-card .note::before { content: "▸ "; color: var(--su-ok); }
+.su-card .then { margin-top: 5px; padding-top: 5px; border-top: 1px dashed #d9d2c6; font-size: 11.5px; line-height: 1.4; color: var(--su-lab); }
+.su-card .then code { font: 11px "IBM Plex Mono"; color: var(--su-ink2); overflow-wrap: anywhere; }
+.su-card .v { font-weight: 600; }
+.su-card.before .v { color: var(--su-lab); } .su-card.after .v { color: var(--su-rl); }
+
+@media (min-width: 1001px) and (max-width: 1060px) {
+  .su-hz { grid-template-columns: 0 minmax(0, 1fr) 12px minmax(0, 1fr) 12px minmax(0, 1fr); }
+  .su-ax span, .su-ax::before, .su-ax::after { display: none; }
+  .su-nb { padding: 4px 3px 0; } .su-nb .t, .su-tk, .su-rw { font-size: 12px; }
+}
+@media (max-width: 1000px) {
+  .su-row { grid-template-columns: minmax(0, 1fr); row-gap: 18px; }
+  .su-hz, .su-lg, .su-tasks { max-width: 460px; }
+}
+@media (max-width: 760px) {
+  .su-row { gap: 18px; }
+  .su-code, .su-card .then code { font-size: 10.5px; }
+}
+@media (max-width: 480px) {
+  .su-code { font-size: 9.8px; letter-spacing: -.1px; }
+}
+</style>
+<figure class="su">
+  <div class="su-row">
+    <div class="su-half su-a">
+      <p class="su-k"><b>Tasks</b></p>
+  <div class="su-tasks">
+      <div class="su-task">
+        <svg viewBox="0 0 74 74" aria-label="phone with apps">
+          <rect x="20" y="4" width="34" height="66" rx="6" fill="#fff" stroke="#433d35" stroke-width="2"/>
+          <rect x="26" y="13" width="9" height="9" rx="2" fill="#2f7d6e"/><rect x="39" y="13" width="9" height="9" rx="2" fill="#c08a2e"/>
+          <rect x="26" y="26" width="9" height="9" rx="2" fill="#a6371f"/><rect x="39" y="26" width="9" height="9" rx="2" fill="#564270"/>
+          <rect x="26" y="42" width="22" height="3" rx="1.5" fill="#b8b0a2"/><rect x="26" y="49" width="16" height="3" rx="1.5" fill="#b8b0a2"/>
+          <text x="37" y="64" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="#2f7d6e">apis.*</text>
+        </svg>
+        <div><div class="n">AppWorld</div><div class="d">apps via Python API calls</div><q>Remove unliked songs from my Spotify queue.</q></div>
+      </div>
+      <div class="su-task">
+        <svg viewBox="0 0 74 74" aria-label="kitchen with mug and microwave">
+          <rect x="4" y="44" width="66" height="6" rx="1" fill="#b8b0a2"/><rect x="8" y="50" width="58" height="20" fill="#f5f1eb" stroke="#b8b0a2"/>
+          <rect x="34" y="20" width="32" height="24" rx="3" fill="#fff" stroke="#433d35" stroke-width="2"/><rect x="38" y="24" width="18" height="16" rx="2" fill="#e8f2ef"/>
+          <circle cx="61" cy="28" r="1.8" fill="#433d35"/><circle cx="61" cy="35" r="1.8" fill="#433d35"/>
+          <path d="M12 30 h14 v12 a3 3 0 0 1 -3 3 h-8 a3 3 0 0 1 -3 -3z" fill="#a6371f"/><path d="M26 33 a4 4 0 0 1 0 7" fill="none" stroke="#a6371f" stroke-width="2"/>
+          <path d="M16 26 q2 -4 0 -8 M21 26 q2 -4 0 -8" fill="none" stroke="#c08a2e" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+        <div><div class="n">ALFWorld</div><div class="d">household tasks in text</div><q>Heat some mug and put it in coffeemachine.</q></div>
+      </div>
+      <div class="su-task">
+        <svg viewBox="0 0 74 74" aria-label="grid world with key, door and goal">
+          <g stroke="#e0d9ce" stroke-width="1"><path d="M7 7h60v60H7z" fill="#fff"/><path d="M19 7v60M31 7v60M43 7v60M55 7v60M7 19h60M7 31h60M7 43h60M7 55h60"/></g>
+          <path d="M37 7v60" stroke="#433d35" stroke-width="3"/><rect x="34.5" y="44" width="5" height="10" fill="#c08a2e"/>
+          <path d="M11 60 l7 -4 l-7 -4z" fill="#a6371f"/>
+          <circle cx="25" cy="25" r="3" fill="none" stroke="#c08a2e" stroke-width="2"/><path d="M27 27 l4 4 M29.5 29.5 l-1.5 1.5" stroke="#c08a2e" stroke-width="2"/>
+          <rect x="56" y="8" width="10" height="10" fill="#2f7d6e"/>
+        </svg>
+        <div><div class="n">MiniGrid</div><div class="d">grid navigation</div><q>Use the key to open the door and then get to the goal.</q></div>
+      </div>
+    </div>
+      <p class="su-k"><b>Harness</b></p>
+    <div class="su-hz" role="img" aria-label="Memory harness for a task stream. Before each task the frozen task model reads the current notebook; after the task, the notebook model rewrites the notebook from the task's trajectory, and the rewritten notebook is read by the next task.">
+      <div class="su-ax"><span>context tokens</span></div>
+      <div class="su-col">
+        <div class="su-bx su-nb"><div class="t">Notebook 0</div><div class="e">(empty)</div></div>
+        <div class="su-dn"></div>
+        <div class="su-bx su-tk">Task 1</div>
+        <div class="su-bx su-tj"><div class="te">→<i></i></div><div class="gr">←<i></i></div><div class="te">→<i></i></div></div>
+        <div class="su-dn r"></div>
+        <div class="su-bx su-rw">rewrite</div>
+      </div>
+      <div class="su-gap"><div class="b"></div><div class="v"></div><div class="t"></div></div>
+      <div class="su-col">
+        <div class="su-bx su-nb"><div class="t">Notebook 1</div><div class="l">1<i></i></div></div>
+        <div class="su-dn"></div>
+        <div class="su-bx su-tk">Task 2</div>
+        <div class="su-bx su-tj"><div class="te">→<i></i></div><div class="gr">←<i></i></div><div class="te">→<i></i></div></div>
+        <div class="su-dn r"></div>
+        <div class="su-bx su-rw">rewrite</div>
+      </div>
+      <div class="su-gap"><div class="b"></div><div class="v"></div><div class="t"></div><div class="dots">···</div></div>
+      <div class="su-col wash">
+        <div class="su-bx su-nb"><div class="t">Notebook N</div><div class="l">4<i></i></div><div class="l">5<i></i></div></div>
+        <div class="su-dn"></div>
+        <div class="su-bx su-tk">Task N+1</div>
+        <div class="su-bx su-tj"><div class="te">→<i></i></div><div class="gr">←<i></i></div><div class="te">→<i></i></div></div>
+        <div class="su-dn r"></div>
+        <div class="su-bx su-rw">rewrite</div>
+      </div>
+    </div>
+    <div class="su-lg"><span><i style="background:#e3f0ec;border:1.2px solid #2f7d6e"></i>frozen task model</span><span><i style="background:#a6371f"></i>notebook model rewrites</span></div>
+    </div>
+    <div class="su-half su-b">
+      <p class="su-k"><b>Notebook</b></p>
+      <div class="su-case">
+      <p class="su-q"><span class="tag">TASK N+1</span>“Remove unliked songs from my Spotify queue.”</p>
+      <p class="su-code"><span class="a">→</span>&nbsp;spotify.show_liked_songs(access_token=token)</p>
+      <p class="su-code"><span class="a">←</span>&nbsp;<mark>Liked Songs Count: 5</mark></p>
+      <p class="su-code"><span class="a">→</span>&nbsp;spotify.remove_song_from_queue(position=p)</p>
+      <p class="su-code">✗ 10 songs should be removed</p>
+      <p class="su-why">only page 1's 5 songs removed, no paging</p>
+      <div class="su-vs">
+        <div class="su-card before">
+          <div class="h"><i class="fa-solid fa-thumbs-down"></i> Notebook N+1 · before training</div>
+          <div class="rule"><b>+ 6</b>Spotify queue: keep the 5 songs from <code>show_liked_songs</code>, remove the rest.</div>
+          <div class="note">task-specific, not reusable</div>
+          <div class="then">Task N+5 · “How much have I sent on Venmo this month?”<br><code>→&nbsp;venmo.show_transactions(page_limit=20)</code><br><span class="v">same mistake, different tool</span></div>
+        </div>
+        <div class="su-card after">
+          <div class="h"><i class="fa-solid fa-thumbs-up"></i> Notebook N+1 · after training</div>
+          <div class="rule"><b>+ 6</b>List APIs are paginated: read every page before bulk edits. Evidence: <code>show_liked_songs</code> returned only page 1.</div>
+          <div class="note">reusable for future tasks</div>
+          <div class="then">Task N+5 · “How much have I sent on Venmo this month?”<br><code>→&nbsp;venmo.show_transactions(page_index=i)</code><br><span class="v">avoids the paging error</span></div>
+        </div>
+      </div>
+      </div>
+    </div>
+  </div>
+</figure>
+</section>
+
+<section id="harness">
+  <h2><span class="num">1</span>Memory harnesses alone aren't enough</h2>
+  <p class="msg">The bottleneck is not the harness but the notebook model's ability to abstract.</p>
+  <p>We first ask whether a better hand-designed memory harness is enough for a small model to learn from a task stream. We run four harnesses (AWM, ReasoningBank, ACE and a minimal one) with the same Qwen3.5 model as task and notebook model on AppWorld, ALFWorld and MiniGrid. Harnesses help on ALFWorld but barely move AppWorld (at most 1.6 with the 9B model), while training the notebook model under the minimal harness reaches 29.9.</p>
+  <figure>
+    <div class="controls">Model <div class="seg" data-ctl="hSize"><button data-v="4b">4B</button><button data-v="9b" class="on">9B</button></div> Benchmark <div class="seg" data-ctl="hMetric"><button data-v="avg_test">Average</button><button data-v="aw_test" class="on">AppWorld</button><button data-v="alf_test">ALFWorld</button><button data-v="mg_test">MiniGrid</button></div></div>
+    <div id="harnessChart"></div>
+    <figcaption><b>Every harness, per benchmark.</b> Task and notebook model are Qwen3.5 of the selected size. On AppWorld every hand-designed harness stays at or below 1.6; the last row keeps the minimal harness and swaps in the trained NoteTaker notebook model. The dashed line is No memory.</figcaption>
+  </figure>
+<style>
+.wr-h { font: 600 17px "IBM Plex Sans"; color: var(--ink); margin: 0 0 2px; }
+.wr-s { font: 13.5px "IBM Plex Sans"; color: var(--label); margin: 0 0 6px; }
+</style>
+<h3>A good notebook helps a lot, but writing one is hard</h3>
+<p>To find where the bottleneck is, we separate what the notebook provides from who writes it. We fix the 9B task model on AppWorld and vary the writer: the 9B model under each harness, a hand-written seed, and stronger models such as Fable-5.1. A good notebook lifts the task model from 0.6 to 29.8, so writing the notebook is the bottleneck, and the trained 9B writer matches that at 29.9.</p>
+<figure>
+  <p class="wr-h">Who Writes the Notebook</p>
+  <p class="wr-s">Qwen3.5-9B as task model, AppWorld test score</p>
+  <div id="wrChart"></div>
+  <figcaption>Each bar is notebook model + harness + initial notebook (hover for the full name). All bars use the same 10 streams per split, so the hand-written rows differ slightly from the paper's 50-stream appendix table. Seeded ACE also uses the original ACE prompts and one retry.</figcaption>
+</figure>
+</section>
+
+<section id="training">
+  <h2><span class="num">2</span>What training brings to memory updates</h2>
+  <p class="msg">Training reduces memory that overfits to individual tasks and produces rules and procedures that help future tasks.</p>
+  <p>If the notebook model has learned reusable knowledge, its benefit should grow as tasks accumulate. We plot the average score over the first <i>t</i> tasks of held-out 40-task streams for the base and trained notebook models on all three benchmarks. The gap to the base model keeps widening throughout the stream on every benchmark, well past the 8-task horizon used in RL training.</p>
+  <figure>
+    <div class="controls">Benchmark <div class="seg" data-ctl="tiBench"><button data-v="appworld">AppWorld</button><button data-v="alfworld" class="on">ALFWorld</button><button data-v="minigrid">MiniGrid</button></div>
+      Model <div class="seg" data-ctl="tiSize"><button data-v="4b">4B</button><button data-v="9b" class="on">9B</button></div>
+      </div>
+    <div class="legend" id="tiLegend"></div>
+    <div id="tiChart"></div>
+    <figcaption><b>Success accumulates over the stream.</b> Test per-task average score over tasks 1..<i>t</i> (hover to read every model). Shading marks the 8-task RL segments; the gap to the untrained base keeps widening past it on every benchmark.</figcaption>
+  </figure>
+
+<script src="notebooks.js"></script>
+<style>
+.nb2-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; font: 13px "IBM Plex Sans"; color: var(--label); margin-bottom: 8px; }
+.nb2-play { font: 600 13px "IBM Plex Sans"; border: 0; background: var(--rl); color: #fff; width: 30px; height: 26px; border-radius: 6px; cursor: pointer; flex: none; }
+.nb2-t { font: 600 14px "IBM Plex Sans"; color: var(--ink); min-width: 92px; flex: none; }
+#nb2Slider { flex: 1; min-width: 160px; accent-color: var(--rl); }
+.nb2-task { font: 12.5px/1.45 "IBM Plex Sans"; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0 0 10px; }
+.nb2-task b { color: var(--ink); }
+.nb2-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.nb2-card { border: 1px solid var(--grid); border-radius: 10px; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
+.nb2-hd { display: flex; align-items: center; gap: 8px; padding: 7px 10px; color: #fff; font: 600 13px "IBM Plex Sans"; }
+.nb2-hd select { margin-left: -2px; font: 600 13px "IBM Plex Sans"; color: #fff; background: transparent; border: 0; cursor: pointer; }
+.nb2-hd select option { color: var(--ink); }
+.nb2-hd .meta { margin-left: auto; font-weight: 400; font-size: 12px; opacity: .9; white-space: nowrap; }
+.nb2-body { margin: 0; padding: 10px 12px; height: 400px; overflow-y: auto; font: 11.5px/1.55 "IBM Plex Mono", monospace; white-space: pre-wrap; word-break: break-word; color: var(--ink2); background: #fffcf8; }
+.nb2-body .add { background: #fbe3d9; color: var(--ink); border-radius: 2px; }
+.nb2-body .empty, .nb2-body .cut { color: var(--label); font-style: italic; }
+@media (max-width: 860px) { .nb2-grid { grid-template-columns: 1fr; } .nb2-body { height: 300px; } }
+</style>
+
+<h3>Read the notebooks</h3>
+<p>To see what training changes, we read the notebooks themselves. We show each model's notebook after every task of one held-out 40-task AppWorld stream, with tasks in the same order for every model. In this stream, the base model's notebook becomes an Amazon-specific playbook after step 10, while NoteTaker's keeps the cross-task rule to finish by calling <code>complete_task</code> through all 40 steps.</p>
+<figure>
+  <div class="nb2-bar">
+    <div class="seg" data-ctl="nb2Bench"><button data-v="appworld" class="on">AppWorld</button><button data-v="alfworld">ALFWorld</button><button data-v="minigrid">MiniGrid</button></div>
+    <button class="nb2-play" id="nb2Play" title="Play">▶</button><span class="nb2-t" id="nb2T">After task 10</span>
+    <input type="range" id="nb2Slider" min="1" max="40" step="1" value="10">
+  </div>
+  <div class="nb2-task" id="nb2Task"></div>
+  <div class="nb2-grid">
+    <div class="nb2-card" id="nb2L"></div>
+    <div class="nb2-card" id="nb2R"></div>
+  </div>
+  <figcaption>Red highlight marks what changed compared with the previous notebook.</figcaption>
+</figure>
+
+
+</section>
+
+<section id="rl">
+  <h2><span class="num">3</span>What matters in RL training</h2>
+  <p class="msg">Appropriate credit assignment and an SFT cold start make RL more efficient, and short training streams are enough for long test streams.</p>
+
+  <h3>Credit each update with what comes after it</h3>
+  <p>A notebook update affects every later task, so RL has to decide which rewards to credit to each update. On AppWorld, we compare crediting each update with the sum of all later rewards (causal accumulated) against the whole-rollout reward (outcome) and the next task's reward only (next-task). Causal accumulated credit gives the best test score at both model sizes (24.6 vs 20.8 and 19.7 at 9B).</p>
+<div class="rw-wrap" id="rw">
+  <div class="rw-ctl">
+    <div class="rw-seg" role="tablist">
+      <button data-s="causal" class="on"><i style="background:#a6371f"></i>Causal accumulated (ours)</button>
+      <button data-s="outcome"><i style="background:#8a8172"></i>Outcome</button>
+      <button data-s="next"><i style="background:#2f7d6e"></i>Next-task</button>
+    </div>
+  </div>
+  <div class="rw-svg"></div>
+  <div class="rw-read"></div>
+  <div class="rw-note">Each RL rollout writes 8 notebook updates, each followed by a task. Circles are each task's score <i>r</i>; squares are its normalized reward <i>r̃</i>, the score minus the mean score of the other rollouts in the group on the same task. Hover an update to compare which rewards each scheme credits it with. Illustrative scores for one rollout of a group of 4; the other three rollouts are not drawn, only their mean score on each task enters r̃. Outcome uses the rollout's mean score minus the group's mean score.</div>
+</div>
+<style>
+.rw-copy { max-width: 720px; }
+.rw-wrap { margin: 18px 0 26px; background: #fff; border: 1px solid #e9e4dc; border-radius: 12px; padding: 16px 16px 10px; font-family: "IBM Plex Sans", system-ui, sans-serif; }
+.rw-ctl { margin-bottom: 6px; }
+.rw-seg { display: inline-flex; flex-wrap: wrap; background: #f5f1eb; border-radius: 8px; padding: 3px; gap: 2px; }
+.rw-seg button { font: 500 13px "IBM Plex Sans", system-ui, sans-serif; border: 0; background: transparent; color: #66604f; padding: 5px 11px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.rw-seg button i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.rw-seg button.on { background: #fff; color: #231a17; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.rw-svg svg { display: block; width: 100%; height: auto; font-family: "IBM Plex Sans", system-ui, sans-serif; }
+.rw-svg .upd { cursor: pointer; }
+.rw-read { font-size: 14px; line-height: 1.5; color: #433d35; min-height: 42px; margin: 4px 2px 6px; }
+.rw-read b { font-weight: 600; }
+.rw-note { font-size: 12px; line-height: 1.45; color: #66604f; border-top: 1px solid #e9e4dc; padding-top: 8px; }
+</style>
+  <figure>
+    <div class="controls">Size <div class="seg" data-ctl="crSize"><button data-v="4b">4B</button><button data-v="9b" class="on">9B</button></div>
+      Curve <div class="seg" data-ctl="crKind"><button data-v="eval" class="on">Test</button><button data-v="train">Training</button></div></div>
+    <div class="legend" id="crLegend"></div>
+    <div id="crChart"></div>
+    <figcaption><b>Credit assignment on AppWorld.</b> <i>Causal accumulated</i> (ours) gives each update the sum of rewards of all later tasks; <i>outcome</i> gives every update the trajectory-level reward; <i>next-task</i> gives only the reward of the next task. Causal and outcome are averaged over 2 seeds, next-task uses 1.</figcaption>
+  </figure>
+
+  <h3>Without SFT, RL starts starved</h3>
+  <p>RL learns only from rollout groups whose rewards differ, so a weak starting model may give it little to learn from. We start RL from the base model and from the SFT model, and track the share of zero-gradient groups and the AppWorld test score. From the base model, up to 81% of groups give no gradient at the start (25% at 9B), while from SFT none do, and SFT-initialized RL ends higher at both sizes (25.1 vs 15.2 at 9B).</p>
+  <figure>
+    <div class="controls">Size <div class="seg" data-ctl="nsSize"><button data-v="4b" class="on">4B</button><button data-v="9b">9B</button></div></div>
+    <div class="legend"><span><i style="background:var(--rl)"></i>RL from SFT</span><span><i style="background:var(--base)"></i>RL from base</span></div>
+    <div class="two"><div id="nsZero"></div><div id="nsHeld"></div></div>
+    <figcaption><b>Left:</b> share of rollout groups in which every rollout gets the same reward, so the group gives zero gradient. From the base model, many groups are uninformative at the start (81% at 4B, 25% at 9B); from SFT, none are. <b>Right:</b> test per-task average score on AppWorld at RL checkpoints.</figcaption>
+  </figure>
+
+  <h3>Short segments are enough</h3>
+  <p>Longer training rollouts cost more, so we ask whether RL needs rollouts as long as the test streams. We train with 4, 8 or 16 notebook updates per rollout on AppWorld, compare them at the same optimizer step, and evaluate on 40-task streams. Longer rollouts do not help: K = 4 does as well as or better than K = 8, and K = 16 is the weakest at both sizes.</p>
+  <figure>
+    <div class="controls">Size <div class="seg" data-ctl="kSize"><button data-v="4b">4B</button><button data-v="9b" class="on">9B</button></div></div>
+    <div class="legend" id="kLegend"></div>
+    <div id="kChart"></div>
+    <figcaption><b>RL rollout length K</b> (notebook updates per training rollout) on AppWorld, all at optimizer step 144. Hover a curve to highlight it; the dashed line marks its training horizon. At a matched budget, longer rollouts don't help: K = 16 is the weakest, and K = 4 does as well as or better than K = 8 (our default), even on 40-task streams.</figcaption>
+  </figure>
+</section>
+
+<section id="general">
+  <h2><span class="num">4</span>Generalization</h2>
+  <p class="msg">The trained notebook model carries over to other task models and other environments.</p>
+
+<h3>Across benchmarks</h3>
+<p>RL trains on a single benchmark, so we test whether the learned notebook model transfers to benchmarks it never saw. We train on each benchmark with 9B notebook and task models and evaluate on all three. SFT + RL beats the untrained base on 5 of 6 unseen pairs, but transfer to AppWorld stays small (at most 1.6 vs 29.2 when trained on AppWorld itself).</p>
+<figure>
+  <div class="legend"><span><i style="background:#b8b0a2"></i>Base</span><span><i style="background:#8a8172"></i>SFT</span><span><i style="background:#a63720"></i>SFT + RL</span><span><i style="background:#e3ddd1"></i>seen in training</span></div>
+  <div id="xferBench"></div>
+  <figcaption><b>Train on one benchmark, evaluate on all three</b> (9B notebook and task models). Shading marks the training benchmark. With SFT + RL, 5 of the 6 unseen pairs beat the untrained base. Hover a pair to compare it with Base.</figcaption>
+</figure>
+
+<h3>Across task models</h3>
+<p>Because the notebook is plain text, a notebook model trained with one task model could serve others. We pair the trained notebook models with four task models on AppWorld: Qwen3.5-4B, 9B and 27B, and Kimi-K2.6. The trained 9B notebook model also improves the stronger task models, raising Qwen3.5-27B from 6.7 to 56.6 and Kimi-K2.6 from 31.4 to 58.6.</p>
+<figure>
+  <div class="legend"><span><i style="background:#b8b0a2"></i>Base</span><span><i style="background:#8a8172"></i>SFT</span><span><i style="background:#a63720"></i>SFT + RL</span><span><i style="background:#e3ddd1"></i>seen in training</span></div>
+  <div id="xferModel"></div>
+  <figcaption><b>One notebook model, four task models</b> (AppWorld). Shading marks the task model used in training. The trained notebook models also help Qwen3.5-27B and Kimi-K2.6. The 9B/9B condition comes from a separate evaluation run than in the panel above (30 vs 29).</figcaption>
+</figure>
+
+</section>
+
+<section id="cite">
+  <h2>Citation</h2>
+  <table class="cite"><tr><td>@article{chen2026notetaker,
+  title  = {Learning to Learn Experiential Knowledge},
+  author = {Chen, Tong and Xiao, Teng and Cao, Mohan and Jin, Chuanyang and
+            Brahman, Faeze and Asai, Akari and Hajishirzi, Hannaneh and Zettlemoyer, Luke},
+  year   = {2026}
+}</td></tr></table>
+</section>
+</main>
+</div>
+
+<script>
+const D = window.DATA;
+const C = { rl: "#a6371f", sft: "#8a8172", base: "#b8b0a2", none: "#ddd6cb", gpt: "#2f7d6e", fable: "#564270", kimi: "#c08a2e", ink: "#231a17", label: "#66604f", grid: "#e9e4dc", wash: "#efe9df" };
+const tip = d3.select("#tip");
+const showTip = (e, html) => tip.html(html).style("opacity", 1).style("left", Math.min(e.clientX + 14, innerWidth - 290) + "px").style("top", (e.clientY + 14) + "px");
+const hideTip = () => tip.style("opacity", 0);
+const fmt = v => v.toFixed(1), sgn = v => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(1);
+
+// ---------- segmented controls -> state -> redraw
+const S = { size: "9b" }, R = {};
+document.querySelectorAll(".seg[data-ctl]").forEach(seg => {
+  const k = seg.dataset.ctl;
+  const on = seg.querySelector("button.on") || seg.querySelector("button");
+  if (on) S[k] = on.dataset.v;
+  seg.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    seg.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    S[k] = b.dataset.v; (R[k] || []).forEach(f => f());
+  });
+});
+const bind = (keys, f) => { keys.forEach(k => (R[k] = R[k] || []).push(f)); f(); };
+const legend = (sel, items) => d3.select(sel).html(items.map(([c, t, line]) => `<span><i class="${line ? "line" : ""}" style="background:${c}"></i>${t}</span>`).join(""));
+
+// width of an end label in px (11.5px IBM Plex Sans)
+const textW = (() => { const ctx = document.createElement("canvas").getContext("2d"); return (t, wt = 400) => { ctx.font = `${wt} 11.5px "IBM Plex Sans", system-ui, sans-serif`; return ctx.measureText(t).width; }; })();
+
+// ---------- generic line chart with hover crosshair
+function lines(sel, series, { w, h = 300, startLabels = false, xLabel = "", yLabel = "", xMax, yMax, band, marker, xFmt = d3.format("d"), dots = false, hoverHi = false } = {}) {
+  const root = d3.select(sel); root.selectAll("*").remove();
+  w = w || Math.min(760, Math.max(320, root.node().clientWidth || 760));
+  // right margin fits the longest end label, so labels never clip at narrow widths
+  const lblW = Math.max(0, ...series.filter(s => !s.noLabel).map(s => textW(`${s.name} ${fmt(s.pts[s.pts.length - 1][1])}`, s.bold ? 600 : 400)));
+  const m = { l: 46, r: Math.max(w < 560 ? 92 : 110, Math.ceil(lblW) + 14), t: 14, b: 40 };
+  const svg = root.append("svg").attr("viewBox", `0 0 ${w} ${h}`);
+  const all = series.flatMap(s => s.pts);
+  const x = d3.scaleLinear().domain([d3.min(all, p => p[0]), xMax ?? d3.max(all, p => p[0])]).range([m.l, w - m.r]);
+  const y = d3.scaleLinear().domain([0, yMax ?? d3.max(all, p => p[1]) * 1.12]).nice().range([h - m.b, m.t]);
+  if (band) svg.append("rect").attr("x", x(band[0])).attr("width", x(band[1]) - x(band[0])).attr("y", m.t).attr("height", h - m.b - m.t).attr("fill", C.wash);
+  if (band && band[2]) svg.append("text").attr("x", x(band[1]) - 4).attr("y", m.t + 13).attr("text-anchor", "end").attr("font-size", 11).attr("font-weight", 600).text(band[2]);
+  svg.append("g").attr("class", "grid").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(w - m.l - m.r))).call(g => g.select(".domain").remove()).selectAll("text").attr("fill", C.label);
+  svg.append("g").attr("class", "axis").attr("transform", `translate(0,${h - m.b})`).call(d3.axisBottom(x).ticks(8).tickFormat(xFmt));
+  svg.append("text").attr("x", (m.l + w - m.r) / 2).attr("y", h - 6).attr("text-anchor", "middle").text(xLabel);
+  svg.append("text").attr("transform", `translate(12,${(h - m.b + m.t) / 2}) rotate(-90)`).attr("text-anchor", "middle").text(yLabel);
+  if (marker != null) svg.append("line").attr("x1", x(marker)).attr("x2", x(marker)).attr("y1", m.t).attr("y2", h - m.b).attr("stroke", C.rl).attr("stroke-dasharray", "4 3");
+  const ln = d3.line().x(p => x(p[0])).y(p => y(p[1])).curve(d3.curveMonotoneX);
+  const gs = svg.selectAll("g.s").data(series).join("g").attr("class", "s");
+  gs.append("path").attr("d", s => ln(s.pts)).attr("fill", "none").attr("stroke", s => s.color).attr("stroke-width", s => s.width || 2.2).attr("stroke-dasharray", s => s.dash || null).attr("opacity", s => s.op ?? 1)
+    .each(function () { const L = this.getTotalLength(); d3.select(this).attr("stroke-dasharray", this.getAttribute("stroke-dasharray") || `${L} ${L}`).attr("stroke-dashoffset", this.getAttribute("stroke-dasharray") === `${L} ${L}` ? L : 0).transition().duration(700).attr("stroke-dashoffset", 0); });
+  if (dots) gs.selectAll("circle").data(s => s.pts.map(p => [p, s])).join("circle").attr("cx", d => x(d[0][0])).attr("cy", d => y(d[0][1])).attr("r", 3).attr("fill", d => d[1].color);
+  if (startLabels) svg.selectAll("text.st").data(series).join("text").attr("class", "st").attr("x", s => x(s.pts[0][0]) + 7).attr("y", s => y(s.pts[0][1]) - (s.pts[0][1] < 5 ? 8 : -4)).attr("font-size", 12).attr("font-weight", 600).attr("fill", s => s.color).text(s => `${s.name}: ${fmt(s.pts[0][1])}`);
+  // end labels, de-overlapped
+  const ends = series.filter(s => !s.noLabel).map(s => ({ s, y: y(s.pts[s.pts.length - 1][1]) })).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 13);
+  svg.selectAll("text.end").data(ends).join("text").attr("class", "end").attr("x", w - m.r + 8).attr("y", d => d.y).attr("dy", "0.35em").attr("font-size", 11.5).attr("font-weight", d => d.s.bold ? 600 : 400).attr("fill", d => d.s.color).text(d => `${d.s.name} ${fmt(d.s.pts[d.s.pts.length - 1][1])}`);
+  // crosshair
+  const xs = [...new Set(all.map(p => p[0]))].sort((a, b) => a - b);
+  const vl = svg.append("line").attr("y1", m.t).attr("y2", h - m.b).attr("stroke", C.ink).attr("opacity", 0);
+  const hm = svg.append("line").attr("y1", m.t).attr("y2", h - m.b).attr("stroke", C.rl).attr("stroke-dasharray", "4 3").attr("opacity", 0);
+  const hi = s => {
+    gs.select("path").attr("opacity", d => !s || d === s ? 1 : .18).attr("stroke-width", d => d === s ? 3.4 : d.width || 2.2);
+    svg.selectAll("text.end").attr("opacity", d => !s || d.s === s ? 1 : .3);
+    hm.attr("opacity", s && s.mark ? 1 : 0).attr("x1", s && s.mark ? x(s.mark) : 0).attr("x2", s && s.mark ? x(s.mark) : 0);
+  };
+  svg.append("rect").attr("x", m.l).attr("y", m.t).attr("width", w - m.l - m.r).attr("height", h - m.t - m.b).attr("fill", "transparent")
+    .on("mousemove", function (e) {
+      const [px] = d3.pointer(e, this); const xv = xs[d3.minIndex(xs, v => Math.abs(x(v) - px))];
+      vl.attr("x1", x(xv)).attr("x2", x(xv)).attr("opacity", .25);
+      const rows = series.map(s => [s, s.pts.find(p => p[0] === xv)]).filter(r => r[1]).sort((a, b) => b[1][1] - a[1][1]);
+      if (hoverHi) { const py = d3.pointer(e, this)[1]; hi(rows[d3.minIndex(rows, r => Math.abs(y(r[1][1]) - py))][0]); }
+      showTip(e, `<b>${xLabel.split(" (")[0]} ${xFmt(xv)}</b><br>` + rows.map(([s, p]) => `<span style="color:${s.color === C.ink ? "#fff" : s.color};filter:brightness(1.6)">■</span> ${s.name}: ${fmt(p[1])}`).join("<br>"));
+    }).on("mouseleave", () => { vl.attr("opacity", 0); hideTip(); if (hoverHi) hi(null); });
+}
+
+// ---------- 2a task index
+const TI = { none: ["No memory", C.none], base: ["Base", C.base], sft: ["SFT", C.sft], rl: ["NoteTaker", C.rl], gpt: ["GPT-5.6-Sol", C.gpt], fable: ["Fable-5.1", C.fable] };
+legend("#tiLegend", Object.values(TI).map(([n, c]) => [c, n, true]));
+bind(["tiBench", "tiSize"], () => {
+  const P = D.taskindex[`${S.tiBench}/${S.tiSize}`];
+  const series = Object.entries(TI).filter(([k]) => P[k]).map(([k, [n, c]]) => ({ name: n, color: c, bold: k === "rl", width: k === "rl" ? 3 : 2, pts: P[k].y.map((v, i) => [i + 1, v]) }));
+  lines("#tiChart", series, { xLabel: "Task position in stream", yLabel: "Test per-task average score (1..t)", band: [1, 8, "RL horizon"], xMax: 40 });
+});
+
+// ---------- 3a credit
+const CR = { causal: ["Causal accumulated (ours)", C.rl], outcome: ["Outcome reward", C.sft], next: ["Next-task reward", C.gpt] };
+legend("#crLegend", Object.values(CR).map(([n, c]) => [c, n, true]));
+bind(["crSize", "crKind"], () => {
+  const c = D.credit, steps = S.crKind === "eval" ? c.eval_steps : c.train_steps, tps = c.tasks_per_step / 1000;
+  const series = Object.entries(CR).map(([k, [n, col]]) => ({ name: n.replace(" (ours)", ""), color: col, bold: k === "causal", width: k === "causal" ? 3 : 2,
+    pts: c.series[`${S.crSize}-${k}`][S.crKind].map((v, i) => [steps[i] * tps, v]).filter(p => p[1] != null) }));
+  lines("#crChart", series, { xLabel: "Training tasks (×10³)", yLabel: S.crKind === "eval" ? "Test per-task average score" : "Training per-task average score", dots: S.crKind === "eval" });
+});
+
+// ---------- 3b no-SFT
+bind(["nsSize"], () => {
+  const N = D.nosft, tps = N.tasks_per_step / 1000, z = S.nsSize;
+  const tr = k => N.training[`${z}-${k}`];
+  lines("#nsZero", [
+    { name: "From base", color: C.base, pts: tr("base").step.map((s, i) => [s * tps, tr("base").zero_grad[i]]) },
+    { name: "From SFT", color: C.rl, bold: true, pts: tr("sft").step.map((s, i) => [s * tps, tr("sft").zero_grad[i]]) },
+  ], { w: 420, h: 280, xLabel: "Training tasks (×10³)", yLabel: "Zero-gradient groups (%)", yMax: 100 });
+  const ho = k => N.heldout[`${z}-${k}`];
+  lines("#nsHeld", [
+    { name: "From base", color: C.base, pts: ho("base").step.map((s, i) => [s * tps, ho("base").score[i]]) },
+    { name: "From SFT", color: C.rl, bold: true, pts: ho("sft").step.map((s, i) => [s * tps, ho("sft").score[i]]) },
+  ], { w: 420, h: 280, xLabel: "Training tasks (×10³)", yLabel: "Test per-task average score", yMax: 30, dots: true });
+});
+
+// ---------- 3c rollout length
+const KC = { k4: ["K = 4", "#d08a6f"], k8: ["K = 8", C.rl], k16: ["K = 16", "#5e1f12"], sft: ["SFT only", C.sft] };
+legend("#kLegend", Object.values(KC).map(([n, c]) => [c, n, true]));
+bind(["kSize"], () => {
+  const P = D.rolloutlen[S.kSize];
+  const series = Object.entries(KC).map(([k, [n, c]]) => ({ name: n, color: c, width: 2.2, mark: k === "sft" ? null : +k.slice(1),
+    pts: P[k].map((v, i) => [i + 1, v]) }));
+  lines("#kChart", series, { xLabel: "Task position in stream", yLabel: "Test per-task average score (1..t)", xMax: 40, hoverHi: true });
+});
+
+// ---------- redraw on resize
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => [...new Set(Object.values(R).flat())].forEach(f => f()), 150); });
+
+// ---------- TOC highlight
+const links = [...document.querySelectorAll("#toc a")];
+const obs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id)); }), { rootMargin: "-30% 0px -60% 0px" });
+document.querySelectorAll("main section").forEach(s => obs.observe(s));
+</script>
+<script>
+window.addEventListener("DOMContentLoaded", () => {
+  const NBK = window.NOTEBOOKS, NAME = { appworld: "AppWorld", alfworld: "ALFWorld", minigrid: "MiniGrid" };
+  const st = { t: 10, L: "base", R: "rl", timer: null };
+  const slider = document.getElementById("nb2Slider"), play = document.getElementById("nb2Play");
+  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const model = (ck, side) => { const ms = NBK[S.nb2Bench].models, f = ms.find(m => m.color_key === ck); if (f) return f; const d = ms.find(m => m.color_key === (side === "R" ? "rl" : "base")) || ms[0]; if (side) st[side] = d.color_key; return d; };
+
+  function card(el, side) {
+    const B = NBK[S.nb2Bench], m = model(st[side], side), s = m.steps[st.t - 1], prev = st.t > 1 ? m.steps[st.t - 2] : null;
+    const before = new Set(prev ? prev.text.split("\n") : []);
+    const body = s.chars === 0 ? `<span class="empty">(empty notebook)</span>`
+      : s.text.split("\n").map(l => l.trim() && !before.has(l) ? `<span class="add">${esc(l)}</span>` : esc(l)).join("\n")
+        + (s.chars > s.text.length ? `\n<span class="cut">[… first ${s.text.length.toLocaleString()} characters of a ${(s.bytes / 1024).toFixed(1)} KB notebook]</span>` : "");
+    const opts = B.models.map(x => `<option value="${x.color_key}" ${x.color_key === m.color_key ? "selected" : ""}>${x.name}</option>`).join("");
+    const top = el.querySelector(".nb2-body") ? el.querySelector(".nb2-body").scrollTop : 0;
+    el.innerHTML = `<div class="nb2-hd" style="background:${C[m.color_key]}"><select>${opts}</select><span class="meta">${(s.bytes / 1024).toFixed(1)} KB</span></div>
+      <pre class="nb2-body">${body}</pre>`;
+    el.querySelector(".nb2-body").scrollTop = top;
+    el.querySelector("select").onchange = e => { st[side] = e.target.value; draw(); };
+  }
+
+  function draw() {
+    const B = NBK[S.nb2Bench];
+    slider.value = st.t;
+    document.getElementById("nb2T").textContent = `After task ${st.t}`;
+    const ins = (B.instructions[st.t - 1] || "").replace(/\s+/g, " ").trim();
+    document.getElementById("nb2Task").innerHTML = ins ? `<b>Task ${st.t}:</b> ${esc(ins)}` : "";
+    document.getElementById("nb2Task").title = ins;
+    card(document.getElementById("nb2L"), "L"); card(document.getElementById("nb2R"), "R");
+  }
+  function setT(t) { st.t = Math.max(1, Math.min(40, t)); draw(); }
+  function stop() { clearInterval(st.timer); st.timer = null; play.textContent = "▶"; }
+
+  slider.addEventListener("input", () => { stop(); setT(+slider.value); });
+  play.addEventListener("click", () => {
+    if (st.timer) return stop();
+    if (st.t >= 40) st.t = 0;
+    play.textContent = "❚❚";
+    st.timer = setInterval(() => { if (st.t >= 40) return stop(); setT(st.t + 1); }, 700);
+  });
+  bind(["nb2Bench"], () => { stop(); draw(); });
+});
+</script>
+<script>
+(function () {
+  const COL = { base: "#b8b0a2", sft: "#8a8172", rl: "#a63720", wash: "#e3ddd1", grid: "#e9e4dc", rule: "#cfc8bc", label: "#66604f", ink: "#231a17" };
+  const NAME = { appworld: "AppWorld", alfworld: "ALFWorld", minigrid: "MiniGrid" };
+  const BENCH = ["appworld", "alfworld", "minigrid"];
+  const METH = { base: "Base", sft: "SFT", rl: "SFT + RL" };
+
+  // Draws side-by-side panels of bar clusters on a shared 0-90 y axis.
+  // panels: [{title, clusters: [{id, label, seen, bold, bars: [{m, v, base, tip}]}]}]
+  function draw(sel, panels, { w = 760, h = 300, bw = 15, gapBar = 2, gapCl = 12, rotate = false, xTitle = "" }) {
+    const m = { l: 34, r: 4, t: 30, b: rotate ? 70 : 46 }, sub = 14;
+    const root = d3.select(sel); root.selectAll("*").remove();
+    const svg = root.append("svg").attr("viewBox", `0 0 ${w} ${h}`);
+    const y = d3.scaleLinear().domain([0, 100]).range([h - m.b, m.t + 4]);
+    const pw = (w - m.l - m.r - sub * (panels.length - 1)) / panels.length;
+    // y axis labels
+    [0, 20, 40, 60, 80].forEach(t => svg.append("text").attr("x", m.l - 6).attr("y", y(t)).attr("dy", "0.35em").attr("text-anchor", "end").attr("font-size", 11).attr("fill", COL.label).text(t));
+    svg.append("text").attr("transform", `translate(10,${(y(0) + y(80)) / 2}) rotate(-90)`).attr("text-anchor", "middle").attr("font-size", 11.5).attr("fill", COL.label).text("Task success");
+    if (xTitle) svg.append("text").attr("x", m.l + (w - m.l - m.r) / 2).attr("y", h - 4).attr("text-anchor", "middle").attr("font-size", 12).attr("fill", COL.label).text(xTitle);
+    const allCl = [];
+    panels.forEach((p, pi) => {
+      const x0 = m.l + pi * (pw + sub), g = svg.append("g");
+      const widths = p.clusters.map(c => c.bars.length * bw + (c.bars.length - 1) * gapBar);
+      const inner = d3.sum(widths) + gapCl * (p.clusters.length - 1);
+      let cx = x0 + (pw - inner) / 2;
+      // panel title, gridlines, baseline
+      g.append("text").attr("x", x0 + pw / 2).attr("y", 14).attr("text-anchor", "middle").attr("font-size", 13.5).attr("font-weight", 600).attr("fill", COL.ink).text(p.title);
+      p.clusters.forEach((c, ci) => {
+        c.x = cx; c.w = widths[ci]; cx += widths[ci] + gapCl;
+        if (c.seen) {
+          g.append("rect").attr("x", c.x - 5).attr("width", c.w + 10).attr("y", m.t - 6).attr("height", y(0) - m.t + 6 + (rotate ? 4 : 26)).attr("rx", 5).attr("fill", COL.wash);
+          g.append("text").attr("x", c.x + c.w / 2).attr("y", m.t + 6).attr("text-anchor", "middle").attr("font-size", 10).attr("font-weight", 700).attr("letter-spacing", ".08em").attr("fill", COL.label).text("SEEN");
+        }
+      });
+      [20, 40, 60, 80].forEach(t => g.append("line").attr("x1", x0).attr("x2", x0 + pw).attr("y1", y(t)).attr("y2", y(t)).attr("stroke", COL.grid).attr("stroke-width", 1));
+      g.append("line").attr("x1", x0).attr("x2", x0 + pw).attr("y1", y(0)).attr("y2", y(0)).attr("stroke", COL.rule).attr("stroke-width", 1.2);
+      if (pi) svg.append("line").attr("x1", x0 - sub / 2).attr("x2", x0 - sub / 2).attr("y1", 2).attr("y2", y(0) + (rotate ? 6 : 28)).attr("stroke", COL.grid);
+      p.clusters.forEach(c => {
+        const cg = g.append("g").attr("class", "cl").style("transition", "opacity .15s");
+        allCl.push(cg);
+        c.bars.forEach((b, bi) => {
+          const bx = c.x + bi * (bw + gapBar), col = COL[b.m];
+          cg.append("rect").attr("x", bx).attr("width", bw).attr("y", y(0)).attr("height", 0).attr("rx", 2).attr("fill", col)
+            .on("mousemove", e => showTip(e, b.tip)).on("mouseleave", hideTip)
+            .transition().duration(600).delay(bi * 60).attr("y", y(Math.max(b.v, 0.6))).attr("height", y(0) - y(Math.max(b.v, 0.6)));
+          cg.append("text").attr("x", bx + bw / 2).attr("y", y(Math.max(b.v, 0.6)) - 4).attr("text-anchor", "middle").attr("font-size", 10.5)
+            .attr("font-weight", 600).attr("fill", b.m === "rl" ? COL.rl : COL.label).text(Math.round(b.v));
+        });
+        // invisible hit area so hovering anywhere over a cluster dims the others
+        cg.insert("rect", ":first-child").attr("x", c.x - 3).attr("width", c.w + 6).attr("y", m.t).attr("height", y(0) - m.t).attr("fill", "transparent");
+        cg.on("mouseenter", () => allCl.forEach(o => o.style("opacity", o === cg ? 1 : 0.28)))
+          .on("mouseleave", () => allCl.forEach(o => o.style("opacity", 1)));
+        // cluster tick label
+        const lx = c.x + c.w / 2, ly = y(0) + 14;
+        const t = g.append("text").attr("font-size", 11.5).attr("font-weight", c.seen ? 700 : 400).attr("fill", c.seen ? COL.ink : COL.label).text(c.label);
+        if (rotate) t.attr("text-anchor", "end").attr("transform", `translate(${lx + 4},${ly - 4}) rotate(-35)`);
+        else t.attr("x", lx).attr("y", ly + 2).attr("text-anchor", "middle");
+      });
+    });
+  }
+
+  const tipFor = (head, b) => `<b>${head}</b><br>${METH[b.m]}: ${fmt(b.v)}` + (b.m === "base" ? "" : `<br>vs. Base: ${sgn(b.v - b.base)} (Base ${fmt(b.base)})`);
+
+  // (a) cross-benchmark: per evaluation benchmark, Base then one SFT / SFT+RL pair per training dataset
+  const X = D.xbench;
+  const benchPanels = BENCH.map(ev => {
+    const base = X.rl.base[ev];
+    const clusters = [{ id: `${ev}-base`, label: "Base", seen: false, bars: [{ m: "base", v: base, base, tip: tipFor(`Evaluated on ${NAME[ev]}`, { m: "base", v: base }) }] }];
+    BENCH.forEach(tr => {
+      const head = `Trained on ${NAME[tr]} → evaluated on ${NAME[ev]}`;
+      clusters.push({ id: `${ev}-${tr}`, label: NAME[tr], seen: tr === ev,
+        bars: ["sft", "rl"].map(mm => { const b = { m: mm, v: X[mm][tr][ev], base }; b.tip = tipFor(head + (tr === ev ? " (seen)" : ""), b); return b; }) });
+    });
+    return { title: `Evaluated on ${NAME[ev]}`, clusters };
+  });
+
+  // (b) cross-task-model: per task model, a Base / SFT / SFT+RL trio for the 4B and 9B notebook models
+  const SOLV = [["4b", "Qwen3.5-4B"], ["9b", "Qwen3.5-9B"], ["27b", "Qwen3.5-27B"], ["kimi26", "Kimi-K2.6"]];
+  const cm = (nb, mm, sv) => D.crossmodel.find(r => r.notebook === nb && r.method === mm && r.solver === sv).score;
+  const modelPanels = SOLV.map(([sv, sname]) => ({
+    title: sname,
+    clusters: ["4b", "9b"].map(nb => {
+      const base = cm(nb, "base", sv), head = `${nb.toUpperCase()} notebook model, ${sname} task model`;
+      return { id: `${sv}-${nb}`, label: nb.toUpperCase(), seen: sv === nb,
+        bars: ["base", "sft", "rl"].map(mm => { const b = { m: mm, v: cm(nb, mm, sv), base }; b.tip = tipFor(head + (sv === nb ? " (seen)" : ""), b); return b; }) };
+    }),
+  }));
+
+  function render() {
+    const narrow = document.getElementById("xferBench").clientWidth < 560;
+    if (narrow) {   // one panel per row on phones
+      d3.select("#xferBench").selectAll("*").remove(); d3.select("#xferModel").selectAll("*").remove();
+      benchPanels.forEach((p, i) => { const id = `xferBench${i}`; d3.select("#xferBench").append("div").attr("id", id); draw(`#${id}`, [p], { w: 380, h: 260, bw: 18, gapCl: 14, rotate: true }); });
+      for (let i = 0; i < 4; i += 2) { const id = `xferModel${i}`; d3.select("#xferModel").append("div").attr("id", id); draw(`#${id}`, modelPanels.slice(i, i + 2), { w: 380, h: 250, bw: 13, gapBar: 2, gapCl: 10, xTitle: i ? "Notebook model" : "" }); }
+    } else {
+      draw("#xferBench", benchPanels, { w: 760, h: 300, bw: 16, gapBar: 2, gapCl: 11, rotate: true, xTitle: "Training dataset" });
+      draw("#xferModel", modelPanels, { w: 760, h: 280, bw: 13, gapBar: 2, gapCl: 12, xTitle: "Notebook model (each panel is the task model that reads the notebook)" });
+    }
+  }
+  render();
+  let last = document.getElementById("xferBench").clientWidth < 560;
+  addEventListener("resize", () => { const n = document.getElementById("xferBench").clientWidth < 560; if (n !== last) { last = n; render(); } });
+})();
+</script>
+<script>
+  (function () {
+    // Values: the paper's Table 1 / Table 2 9B rows (Average, Test), same as the teaser's bars_v7.json.
+    const H = D.harness["9b"], M = D.main["9b"], v = r => r.avg_test;
+    const BARS = [
+      { lab: ["No", "memory"], val: v(H[0]), fill: "#f1ede6", stroke: "#b8b0a2", dash: "3 2", text: "#8a8172", g: 0, key: "No memory" },
+      { lab: ["Minimal"], val: v(H[4]), fill: "#f6e6df", stroke: "#a6371f", g: 1, key: "Qwen3.5-9B + Minimal" },
+      { lab: ["AWM"], val: v(H[1]), fill: "#b8b0a2", g: 1, key: "Qwen3.5-9B + AWM" },
+      { lab: ["ACE"], val: v(H[3]), fill: "#b8b0a2", g: 1, key: "Qwen3.5-9B + ACE" },
+      { lab: ["Reasoning", "Bank"], val: v(H[2]), fill: "#b8b0a2", g: 1, key: "Qwen3.5-9B + ReasoningBank" },
+      { lab: ["GPT", "5.6-Sol"], val: v(M[0]), fill: "#e3f0ec", stroke: "#2f7d6e", g: 2, key: "GPT-5.6-Sol + Minimal" },
+      { lab: ["Fable", "5.1"], val: v(M[1]), fill: "#f8ebd9", stroke: "#c6812f", g: 2, key: "Fable-5.1 + Minimal" },
+      { lab: ["NoteTaker"], val: v(M[5]), fill: "#a6371f", g: 3, ours: true, key: "NoteTaker + Minimal" },
+    ];
+    const GROUPS = [[1, ["Qwen3.5-9B", "+ memory harness"]], [2, ["Proprietary", "+ Minimal"]], [3, ["Finetuned 9B", "+ Minimal"]]];
+    const ref = BARS[1].val, none = BARS[0].val;
+
+    function draw() {
+      const root = d3.select("#heroC"); root.selectAll("*").remove();
+      const cw = root.node().parentNode.clientWidth || 760;
+      const W = Math.max(560, Math.min(760, cw)), Hh = 300;
+      const m = { l: 34, r: 30, t: 26, b: 118 };
+      // pitch as in the teaser: even within groups, wider gaps between groups
+      const gap = [0, 1.25, 1.2, 1.35], xs = []; let pos = 0;
+      BARS.forEach((b, i) => { if (i) pos += b.g !== BARS[i - 1].g ? gap[b.g] : 1; xs.push(pos); });
+      const x = d3.scaleLinear().domain([-0.5, pos + 0.5]).range([m.l, W - m.r]);
+      const step = x(1) - x(0), bw = Math.min(44, step * 0.56);
+      const y = d3.scaleLinear().domain([20, 66]).range([Hh - m.b, m.t]);
+      const svg = root.append("svg").attr("viewBox", `0 0 ${W} ${Hh}`).style("width", "100%").style("max-width", W + "px").style("font-family", "IBM Plex Sans");
+      // axis: floor at 20, gridlines at 40 / 60
+      [40, 60].forEach(t => svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(t)).attr("y2", y(t)).attr("stroke", "#e9e4dc"));
+      [20, 40, 60].forEach(t => svg.append("text").attr("x", m.l - 8).attr("y", y(t)).attr("dy", "0.35em").attr("text-anchor", "end").attr("font-size", 13).attr("fill", "#66604f").text(t));
+      // dashed Minimal reference, behind the bars
+      svg.append("line").attr("x1", x(xs[1]) - bw / 2).attr("x2", x(xs[7]) - bw / 2).attr("y1", y(ref)).attr("y2", y(ref)).attr("stroke", "#8a8172").attr("stroke-dasharray", "4 3");
+      const g = svg.selectAll("g.b").data(BARS).join("g").attr("class", "b").style("cursor", "default");
+      g.append("rect").attr("x", (d, i) => x(xs[i]) - bw / 2).attr("width", bw).attr("y", y(20)).attr("height", 0)
+        .attr("fill", d => d.fill).attr("stroke", d => d.stroke || "none").attr("stroke-width", d => d.stroke ? 1.6 : 0).attr("stroke-dasharray", d => d.dash || null)
+        .transition().duration(650).delay((d, i) => 40 * i).attr("y", d => y(d.val)).attr("height", d => y(20) - y(d.val));
+      g.append("text").attr("x", (d, i) => x(xs[i])).attr("y", d => y(d.val) - 7).attr("text-anchor", "middle")
+        .attr("font-size", d => d.ours ? 17 : 15).attr("font-weight", d => d.ours ? 700 : 400).attr("fill", d => d.ours ? "#a6371f" : d.text || "#433d35").text(d => d.val.toFixed(1));
+      g.each(function (d, i) {
+        const t = d3.select(this).append("text").attr("text-anchor", "middle").attr("font-size", 14).attr("fill", d.ours ? "#a6371f" : d.text || "#433d35").attr("font-weight", d.ours ? 700 : 400);
+        d.lab.forEach((l, k) => t.append("tspan").attr("x", x(xs[i])).attr("y", y(20) + 20 + 17 * k).text(l));
+      });
+      g.append("rect").attr("x", (d, i) => x(xs[i]) - step / 2).attr("width", step).attr("y", m.t - 20).attr("height", y(20) - m.t + 56).attr("fill", "transparent")
+        .on("mousemove", (e, d) => typeof showTip === "function" && showTip(e, `<b>${d.key}</b><br>${d.val.toFixed(1)}${d.g ? `<br>${(d.val - ref >= 0 ? "+" : "−") + Math.abs(d.val - ref).toFixed(1)} vs. Minimal` : ""}`))
+        .on("mouseleave", () => typeof hideTip === "function" && hideTip());
+      svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(20)).attr("y2", y(20)).attr("stroke", "#c4bba9").attr("stroke-width", 1);
+      // group rules + labels
+      GROUPS.forEach(([gi, lab]) => {
+        const idx = BARS.map((b, i) => b.g === gi ? i : -1).filter(i => i >= 0);
+        const x0 = x(xs[idx[0]]) - step / 2 + 4, x1 = x(xs[idx[idx.length - 1]]) + step / 2 - 4, yr = y(20) + 62;
+        svg.append("line").attr("x1", x0).attr("x2", x1).attr("y1", yr).attr("y2", yr).attr("stroke", "#c4bba9");
+        const t = svg.append("text").attr("text-anchor", "middle").attr("font-size", 13.5).attr("fill", "#66604f");
+        lab.forEach((l, k) => t.append("tspan").attr("x", (x0 + x1) / 2).attr("y", yr + 18 + 17 * k).text(l));
+      });
+    }
+    draw();
+    let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(draw, 150); });
+  })();
+  </script>
+<script>
+(function () {
+  // Same drawing conventions as the hero (#heroC): vertical bars, value on top, two-line labels, group rules.
+  const R = D.writers, by = k => R.filter(r => r.kind === k);
+  const [none] = by("none"), [bMin, bAce] = by("base"), [hStatic, hAce] = by("hand"), [fable] = by("fable"), [rl] = by("rl");
+  const BARS = [
+    { r: none, lab: ["Empty", "notebook"], fill: "#f1ede6", stroke: "#b8b0a2", dash: "3 2", text: "#8a8172", g: 1 },
+    { r: hStatic, lab: ["Initial", "notebook"], fill: "#8a8172", g: 1 },
+    { r: bAce, lab: ["ACE", "+ empty"], fill: "#b8b0a2", g: 2 },
+    { r: hAce, lab: ["ACE", "+ initial"], fill: "#8a8172", g: 2 },
+    { r: bMin, lab: ["Minimal", "+ empty"], fill: "#f6e6df", stroke: "#a6371f", g: 2 },
+    { r: fable, lab: ["Fable", "5.1"], fill: "#f8ebd9", stroke: "#c6812f", g: 3 },
+    { r: rl, lab: ["NoteTaker"], fill: "#a6371f", g: 3, ours: true },
+  ].map(b => ({ ...b, val: b.r.v, key: b.r.label }));
+  const GROUPS = [[1, ["No update"]], [2, ["Qwen3.5-9B updates"]], [3, ["+ Minimal + empty"]]];
+  const base = none.v;
+
+  function draw() {
+    const root = d3.select("#wrChart"); root.selectAll("*").remove();
+    const cw = root.node().parentNode.clientWidth || 760;
+    const W = Math.max(560, Math.min(760, cw)), Hh = 300;
+    const m = { l: 34, r: 30, t: 26, b: 118 };
+    const gap = [0, 1, 1.35, 1.35], xs = []; let pos = 0;
+    BARS.forEach((b, i) => { if (i) pos += b.g !== BARS[i - 1].g ? gap[b.g] : 1; xs.push(pos); });
+    const x = d3.scaleLinear().domain([-0.5, pos + 0.5]).range([m.l, W - m.r]);
+    const step = x(1) - x(0), bw = Math.min(44, step * 0.56);
+    const y = d3.scaleLinear().domain([0, 36]).range([Hh - m.b, m.t]);
+    const svg = root.append("svg").attr("viewBox", `0 0 ${W} ${Hh}`).style("width", "100%").style("max-width", W + "px").style("font-family", "IBM Plex Sans");
+    [10, 20, 30].forEach(t => svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(t)).attr("y2", y(t)).attr("stroke", "#e9e4dc"));
+    [0, 10, 20, 30].forEach(t => svg.append("text").attr("x", m.l - 8).attr("y", y(t)).attr("dy", "0.35em").attr("text-anchor", "end").attr("font-size", 13).attr("fill", "#66604f").text(t));
+    const g = svg.selectAll("g.b").data(BARS).join("g").attr("class", "b").style("cursor", "default");
+    g.append("rect").attr("x", (d, i) => x(xs[i]) - bw / 2).attr("width", bw).attr("y", y(0)).attr("height", 0)
+      .attr("fill", d => d.fill).attr("stroke", d => d.stroke || "none").attr("stroke-width", d => d.stroke ? 1.6 : 0).attr("stroke-dasharray", d => d.dash || null)
+      .transition().duration(650).delay((d, i) => 40 * i).attr("y", d => y(d.val)).attr("height", d => Math.max(1, y(0) - y(d.val)));
+    g.append("text").attr("x", (d, i) => x(xs[i])).attr("y", d => y(d.val) - 7).attr("text-anchor", "middle")
+      .attr("font-size", d => d.ours ? 17 : 15).attr("font-weight", d => d.ours ? 700 : 400).attr("fill", d => d.ours ? "#a6371f" : d.text || "#433d35").text(d => d.val.toFixed(1));
+    g.each(function (d, i) {
+      const t = d3.select(this).append("text").attr("text-anchor", "middle").attr("font-size", 14).attr("fill", d.ours ? "#a6371f" : d.text || "#433d35").attr("font-weight", d.ours ? 700 : 400);
+      d.lab.forEach((l, k) => t.append("tspan").attr("x", x(xs[i])).attr("y", y(0) + 20 + 17 * k).text(l));
+    });
+    g.append("rect").attr("x", (d, i) => x(xs[i]) - step / 2).attr("width", step).attr("y", m.t - 20).attr("height", y(0) - m.t + 56).attr("fill", "transparent")
+      .on("mousemove", (e, d) => showTip(e, `<b>${d.key}</b><br>${d.val.toFixed(1)} (Test-N ${fmt(d.r.tn)}, Test-C ${fmt(d.r.tc)})${d.r !== none ? `<br>${sgn(d.val - base)} vs. empty notebook + no update` : ""}`))
+      .on("mouseleave", hideTip);
+    svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(0)).attr("y2", y(0)).attr("stroke", "#c4bba9").attr("stroke-width", 1);
+    GROUPS.forEach(([gi, lab]) => {
+      const idx = BARS.map((b, i) => b.g === gi ? i : -1).filter(i => i >= 0);
+      const x0 = x(xs[idx[0]]) - step / 2 + 4, x1 = x(xs[idx[idx.length - 1]]) + step / 2 - 4, yr = y(0) + 62;
+      svg.append("line").attr("x1", x0).attr("x2", x1).attr("y1", yr).attr("y2", yr).attr("stroke", "#c4bba9");
+      const t = svg.append("text").attr("text-anchor", "middle").attr("font-size", 13.5).attr("fill", "#66604f");
+      lab.forEach((l, k) => t.append("tspan").attr("x", (x0 + x1) / 2).attr("y", yr + 18 + 17 * k).text(l));
+    });
+  }
+  draw();
+  let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(draw, 150); });
+})();
+</script>
+<script>
+(function () {
+  function hbars(sel, rows, { max, ref, w, rowH = 30, left } = {}) {
+    const h = rows.length * rowH + 28;
+    const root = d3.select(sel);
+    w = w || Math.min(760, Math.max(320, root.node().clientWidth || 760)); left = left || (w < 560 ? 136 : 210);
+    let svg = root.select("svg");
+    if (svg.empty()) { svg = root.append("svg"); svg.append("g").attr("class", "grid"); svg.append("g").attr("class", "bars"); svg.append("g").attr("class", "ref"); }
+    svg.attr("viewBox", `0 0 ${w} ${h}`);
+    const x = d3.scaleLinear().domain([0, max || d3.max(rows, d => d.v) * 1.1]).range([left, w - 60]);
+    svg.select(".grid").attr("transform", `translate(0,${h - 22})`).call(d3.axisBottom(x).ticks(5).tickSize(-(h - 26)).tickFormat(d3.format("d"))).call(g => g.select(".domain").remove()).selectAll("text").attr("fill", C.label);
+    const g = svg.select(".bars").selectAll("g.row").data(rows, d => d.key).join(enter => {
+      const r = enter.append("g").attr("class", "row");
+      r.append("text").attr("class", "lab").attr("text-anchor", "end").attr("dy", "0.35em");
+      r.append("rect").attr("rx", 3).attr("height", rowH - 10).attr("width", 0);
+      r.append("text").attr("class", "val").attr("dy", "0.35em");
+      return r;
+    });
+    g.attr("transform", (d, i) => `translate(0,${i * rowH + 4})`)
+      .on("mousemove", (e, d) => showTip(e, d.tip || `<b>${d.label}</b><br>${fmt(d.v)}`)).on("mouseleave", hideTip);
+    g.select(".lab").attr("x", left - 10).attr("y", (rowH - 10) / 2).text(d => d.label).style("font-weight", d => d.bold ? 600 : 400).attr("fill", d => d.bold ? C.ink : C.label);
+    g.select("rect").attr("x", left).attr("fill", d => d.color).transition().duration(500).attr("width", d => Math.max(1, x(d.v) - left));
+    g.select(".val").attr("y", (rowH - 10) / 2).style("font-weight", 600).attr("fill", d => d.bold ? C.rl : C.label)
+      .transition().duration(500).attr("x", d => x(d.v) + 6).tween("text", function (d) { const i = d3.interpolate(+this.dataset.v || 0, d.v); this.dataset.v = d.v; return t => this.textContent = fmt(i(t)); });
+    const rf = svg.select(".ref").selectAll("line").data(ref == null ? [] : [ref]).join("line");
+    rf.attr("y1", 0).attr("y2", h - 22).attr("stroke", C.label).attr("stroke-dasharray", "3 3").transition().duration(500).attr("x1", x).attr("x2", x);
+  }
+
+  // ---------- 1a harness (9B only)
+  bind(["hMetric", "hSize"], () => {
+    const sz = S.hSize || "9b", T = D.harness[sz], k = S.hMetric, none = T[0][k], M = `Qwen3.5-${sz.toUpperCase()}`;
+    const rows = T.map((r, i) => {
+      const last = i === T.length - 1, h = r.name.split(" / ")[0];
+      const nm = i === 0 ? "No memory" : last ? `NoteTaker (${M}) + Minimal` : `${M} + ${h}`;
+      return { key: i === 0 ? "none" : last ? "nt" : h, label: nm, v: r[k], color: i === 0 ? C.none : last ? C.rl : C.base, bold: last,
+        tip: `<b>${nm}</b><br>${fmt(r[k])}  (${sgn(r[k] - none)} vs. No memory)` };
+    });
+    const narrow = document.getElementById("harnessChart").clientWidth < 560;
+    hbars("#harnessChart", rows, { max: 100, ref: none, left: narrow ? 196 : 236 });
+    d3.selectAll("#harnessChart .lab").style("font-size", narrow ? "10.5px" : null);
+  });
+})();
+</script>
+<script>
+(function () {
+  const K = 8, R = [0, 0, 1, 0, 1, 1, 0, 1];            // illustrative scores r_1..r_8 (t_0 precedes every update)
+  const OTHERS = [1, 0, 2, 1, 1, 3, 0, 2];               // sum of the other 3 rollouts' scores on t_1..t_8 (group of G = 4)
+  const RT = R.map((r, i) => r - OTHERS[i] / 3);         // normalized reward r~_k = r_k - mean of the other rollouts on t_k
+  const GMEAN = (R.reduce((a, b) => a + b, 0) + OTHERS.reduce((a, b) => a + b, 0)) / (4 * K);   // group mean score
+  const COL = { causal: "#a6371f", outcome: "#8a8172", next: "#2f7d6e" };
+  const INK = "#231a17", LABEL = "#66604f", GRID = "#e9e4dc", FAINT = "#f3efe8", SUB = "₀₁₂₃₄₅₆₇₈";
+  const mean = R.reduce((a, b) => a + b, 0) / K;
+  const isCred = (s, k, l) => s === "causal" ? l >= k : s === "next" ? l === k : true;   // does task t_l count for m_k?
+  const credit = (s, k) => s === "causal" ? RT.slice(k - 1).reduce((a, b) => a + b, 0) : s === "next" ? RT[k - 1] : mean - GMEAN;
+  const f2 = v => (Math.abs(v) < 1e-9 ? 0 : v).toFixed(2).replace("-", "−");
+  const fmtC = (s, v) => f2(v);
+  const st = { s: "causal", k: 3 };
+  const root = document.getElementById("rw"), box = root.querySelector(".rw-svg"), read = root.querySelector(".rw-read");
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs, parent, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; parent.appendChild(e); return e; };
+  const set = (e, attrs) => { for (const k in attrs) e.setAttribute(k, attrs[k]); };
+  let L = null;   // layout + element refs, rebuilt only when the width class changes
+
+  function build() {
+    const narrow = box.clientWidth < 600, perRow = narrow ? 4 : 8, rows = K / perRow;
+    const BW = 34, BH = 30, GAP = 10, STEP = 2 * (BW + GAP), X0 = 8 + BW + GAP;
+    const W = X0 + perRow * STEP + 4, ROWH = 200, H = rows * ROWH + 14;
+    box.innerHTML = "";
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "How each credit scheme assigns task rewards to a notebook update" }, box);
+    const defs = el("defs", {}, svg);
+    for (const [k, c] of Object.entries(COL)) {
+      const m = el("marker", { id: `rw-ah-${k}`, viewBox: "0 0 8 8", refX: 7, refY: 4, markerWidth: 7, markerHeight: 7, orient: "auto" }, defs);
+      el("path", { d: "M0,0 L8,4 L0,8 z", fill: c }, m);
+    }
+    const pos = k => { const r = Math.floor((k - 1) / perRow), j = (k - 1) % perRow, y = r * ROWH + 26; return { r, mx: X0 + j * STEP, tx: X0 + j * STEP + BW + GAP, y, chipY: y + BH + 16, nY: y + BH + 34, busY: y + BH + 66, barY: y + BH + 128 }; };
+    el("text", { x: 8, y: 14, "font-size": 10.5, fill: LABEL, "letter-spacing": ".06em" }, svg, "ONE ROLLOUT: TASKS AND NOTEBOOK UPDATES");
+    el("rect", { x: 8, y: 26, width: BW, height: BH, rx: 6, fill: FAINT, stroke: GRID }, svg);
+    el("text", { x: 8 + BW / 2, y: 26 + BH / 2 + 4, "text-anchor": "middle", "font-size": 12, fill: LABEL }, svg, "t₀");
+    for (let r = 0; r < rows; r++) {
+      el("text", { x: 8, y: r * ROWH + 26 + BH + 20, "font-size": 10.5, fill: LABEL }, svg, "score r");
+      el("text", { x: 8, y: r * ROWH + 26 + BH + 47, "font-size": 10.5, fill: LABEL }, svg, "norm. r̃");
+      el("text", { x: 8, y: r * ROWH + 26 + BH + 124, "font-size": 10.5, fill: LABEL }, svg, "credit");
+    }
+    const bus = el("g", {}, svg);
+    const U = [], T = [], B = [];
+    for (let k = 1; k <= K; k++) {
+      const p = pos(k);
+      const ax0 = (k - 1) % perRow === 0 ? (p.r === 0 ? 8 + BW : null) : pos(k - 1).tx + BW;
+      if (ax0 != null) el("line", { x1: ax0 + 1, y1: p.y + BH / 2, x2: p.mx - 1, y2: p.y + BH / 2, stroke: "#cfc7ba", "stroke-width": 1.2 }, svg);
+      else el("text", { x: p.mx - 6, y: p.y + BH / 2 + 4, "text-anchor": "end", "font-size": 12, fill: "#cfc7ba" }, svg, "…");
+      el("line", { x1: p.mx + BW + 1, y1: p.y + BH / 2, x2: p.tx - 1, y2: p.y + BH / 2, stroke: "#cfc7ba", "stroke-width": 1.2 }, svg);
+      const ur = el("rect", { x: p.mx, y: p.y, width: BW, height: BH, rx: 6 }, svg);
+      const ut = el("text", { x: p.mx + BW / 2, y: p.y + BH / 2 + 4, "text-anchor": "middle", "font-size": 12, "font-weight": 600 }, svg, "m" + SUB[k]);
+      const tr = el("rect", { x: p.tx, y: p.y, width: BW, height: BH, rx: 6 }, svg);
+      const tt = el("text", { x: p.tx + BW / 2, y: p.y + BH / 2 + 4, "text-anchor": "middle", "font-size": 12 }, svg, "t" + SUB[k]);
+      const cc = el("circle", { cx: p.tx + BW / 2, cy: p.chipY, r: 9, "stroke-width": 1.5 }, svg);
+      const ct = el("text", { x: p.tx + BW / 2, y: p.chipY + 4, "text-anchor": "middle", "font-size": 11, "font-weight": 600 }, svg, R[k - 1]);
+      el("line", { x1: p.tx + BW / 2, x2: p.tx + BW / 2, y1: p.chipY + 9, y2: p.nY, stroke: GRID, "stroke-width": 1 }, svg);
+      const nr = el("rect", { x: p.tx - 2, y: p.nY, width: BW + 4, height: 18, rx: 4, "stroke-width": 1.4 }, svg);
+      const nt = el("text", { x: p.tx + BW / 2, y: p.nY + 13, "text-anchor": "middle", "font-size": 10.5, "font-weight": 600 }, svg, f2(RT[k - 1]));
+      el("line", { x1: p.mx - 2, x2: p.tx + BW + 2, y1: p.barY, y2: p.barY, stroke: GRID }, svg);
+      const br = el("rect", { x: p.mx + 5, width: BW - 10, rx: 2 }, svg);
+      const bt = el("text", { x: p.mx + BW / 2, "text-anchor": "middle", "font-size": 10.5 }, svg);
+      // hit target on top, never re-created on hover
+      const hit = el("rect", { x: p.mx - 4, y: p.y - 4, width: BW + 8, height: BH + 8, fill: "transparent", class: "upd", tabindex: 0, "aria-label": `notebook update m${k}` }, svg);
+      const pick = () => { if (st.k !== k) { st.k = k; update(); } };
+      hit.addEventListener("mouseenter", pick); hit.addEventListener("click", pick); hit.addEventListener("focus", pick);
+      U.push([ur, ut]); T.push([tr, tt, cc, ct, nr, nt]); B.push([br, bt]);
+    }
+    L = { narrow, perRow, rows, BW, BH, W, ROWH, pos, bus, U, T, B };
+  }
+
+  function update() {
+    const { BW, BH, W, pos, bus, U, T, B, rows } = L, s = st.s, k = st.k, c = COL[s];
+    const maxC = Math.max(...Array.from({ length: K }, (_, i) => Math.abs(credit(s, i + 1))), 1e-9);
+    for (let i = 1; i <= K; i++) {
+      const [ur, ut] = U[i - 1], sel = i === k, p = pos(i);
+      set(ur, { fill: sel ? c : "#fbf2ee", stroke: sel ? c : "#e3b9ab", "stroke-width": sel ? 2 : 1.2 }); set(ut, { fill: sel ? "#fff" : "#a6371f" });
+      const on = isCred(s, k, i), [tr, tt, cc, ct, nr, nt] = T[i - 1], win = R[i - 1] === 1;
+      set(tr, { fill: on ? "#fff" : FAINT, stroke: on ? c : GRID, "stroke-width": on ? 2 : 1 }); set(tt, { fill: on ? INK : "#b9b2a6" });
+      set(cc, { fill: on && win ? c : "#fff", stroke: on ? c : GRID }); set(ct, { fill: on ? (win ? "#fff" : c) : "#c9c2b6" });
+      const useN = on && s !== "outcome";
+      set(nr, { fill: useN ? "#fff" : FAINT, stroke: useN ? c : GRID }); set(nt, { fill: useN ? c : "#c9c2b6" });
+      const v = credit(s, i), bh = Math.max(1, Math.min(v < 0 ? 24 : 46, 46 * Math.abs(v) / maxC)), [br, bt] = B[i - 1];
+      set(br, { y: v < 0 ? p.barY : p.barY - bh, height: bh, fill: c, opacity: sel ? 1 : .32 });
+      set(bt, { y: v < 0 ? p.barY + bh + 11 : p.barY - bh - 4, fill: sel ? c : LABEL, "font-weight": sel ? 700 : 400 }); bt.textContent = fmtC(s, v);
+    }
+    // reward bus: credited chips -> selected update
+    bus.innerHTML = ""; bus.parentNode.appendChild(bus);   // draw on top so outcome lines visibly pass the faded squares
+    const ps = pos(k), target = ps.mx + BW / 2, ks = [];
+    for (let l = 1; l <= K; l++) if (isCred(s, k, l)) ks.push(l);
+    for (let r = 0; r < rows; r++) {
+      const inRow = ks.filter(l => pos(l).r === r); if (!inRow.length) continue;
+      const busY = r * L.ROWH + 26 + BH + 66, xs = inRow.map(l => pos(l).tx + BW / 2);
+      inRow.forEach(l => el("line", { x1: pos(l).tx + BW / 2, x2: pos(l).tx + BW / 2, y1: s === "outcome" ? pos(l).chipY + 9 : pos(l).nY + 18, y2: busY, stroke: c, "stroke-width": 1.6 }, bus));
+      if (r === ps.r) {
+        el("line", { x1: Math.min(target, ...xs), x2: Math.max(target, ...xs), y1: busY, y2: busY, stroke: c, "stroke-width": 1.6 }, bus);
+        el("line", { x1: target, x2: target, y1: busY, y2: ps.y + BH + 3, stroke: c, "stroke-width": 1.8, "marker-end": `url(#rw-ah-${s})` }, bus);
+      } else {  // narrow layout: route a later row's rewards back up the left margin to the selected row
+        const upY = ps.r * L.ROWH + 26 + BH + 66;
+        el("path", { d: `M${Math.max(...xs)},${busY} L3,${busY} L3,${upY} L${target},${upY}`, fill: "none", stroke: c, "stroke-width": 1.6, "stroke-linejoin": "round" }, bus);
+        el("line", { x1: target, x2: target, y1: upY, y2: ps.y + BH + 3, stroke: c, "stroke-width": 1.8, "marker-end": `url(#rw-ah-${s})` }, bus);
+      }
+    }
+    const txt = {
+      causal: `<b style="color:${c}">m${SUB[k]}</b> is credited with <b>r̃${SUB[k]}${k < K ? ` + … + r̃${SUB[K]}` : ""} = ${f2(credit("causal", k))}</b>: every task it could have influenced, and nothing before it.`,
+      outcome: `<b style="color:${c}">m${SUB[k]}</b> gets the rollout's mean score minus the group's, <b>${mean.toFixed(2)} − ${GMEAN.toFixed(2)} = ${f2(mean - GMEAN)}</b>, like every other update${k > 1 ? `, including t${SUB[1]}${k > 2 ? `–t${SUB[k - 1]}` : ""}, which it could not have affected` : ""}.`,
+      next: `<b style="color:${c}">m${SUB[k]}</b> gets only <b>r̃${SUB[k]} = ${f2(RT[k - 1])}</b>${k < K ? `; any payoff from t${SUB[k + 1]}${k + 1 < K ? `–t${SUB[K]}` : ""} is ignored` : ""}.`,
+    };
+    read.innerHTML = txt[s];
+  }
+  root.querySelectorAll(".rw-seg button").forEach(b => b.addEventListener("click", () => {
+    root.querySelectorAll(".rw-seg button").forEach(x => x.classList.toggle("on", x === b)); st.s = b.dataset.s; update();
+  }));
+  new ResizeObserver(() => { const n = box.clientWidth < 600; if (!L || L.narrow !== n) { build(); update(); } }).observe(box);
+  build(); update();
+})();
+</script>
+</body>
+</html>
